@@ -1,6 +1,6 @@
 # Stato del progetto: app su Raspberry Pi 5 con Docker e Tailscale
 
-Ultimo aggiornamento: 2026-11-27. Serve per riprendere il lavoro in una nuova sessione.
+Ultimo aggiornamento: 2026-12-01. Serve per riprendere il lavoro in una nuova sessione.
 
 ## Obiettivo
 
@@ -25,11 +25,12 @@ Far girare le mie app GitHub in container Docker su un Raspberry Pi 5, raggiungi
 | LogoApp (giochi logopedici) | `Vito-Pepe/logoapp` | – | `https://logoapp.<tailnet>.ts.net` (solo tailnet) | 127.0.0.1:8092 |
 | Morse (tasto del telegrafo e traduttore) | `Vito-Pepe/morse` | `http://192.168.1.22:8095` | `https://morse.<tailnet>.ts.net` | 8095 |
 | Selvaggi Esterni (wiki di Outer Wilds) | `Vito-Pepe/selvaggiesterni` | `http://192.168.1.22:8096` | `https://selvaggiesterni.<tailnet>.ts.net` | 8096 |
+| Albero di Natale (CAA, «Decoriamo l'albero») | `Vito-Pepe/natale` | – | `https://natale.<tailnet>.ts.net` (solo tailnet) | 127.0.0.1:8097 |
 | Meteo | `Vito-Pepe/meteo` (cartella `~/parole/meteo`) | `http://192.168.1.22:8765` | `https://meteo.<tailnet>.ts.net` | 8765 |
 
 **Indirizzi HTTPS senza porta**: ogni app (tranne la homepage) ha un suo dispositivo Tailscale, avviato dalla repo `Vito-Pepe/ingressi-https` (un container `tailscale/tailscale` per app, solo tailnet, niente funnel; regole in `serve/<app>.json`). Gli indirizzi `http://vito:<porta>` e `http://192.168.1.22:<porta>` restano come riserva. La homepage aperta in https porta ai nuovi indirizzi; aperta in http usa le porte.
 
-Porte occupate sul Pi: 8080–8096 (8084, 8086 e 8091–8094 solo su `127.0.0.1`) e 8765 (Meteo); elenco aggiornato in `INFRASTRUTTURA-PI.md`. Chess ha anche un container interno `chess-stockfish` (porta 8000, non pubblicata). Prima di scegliere una porta per una nuova app: `ss -ltn | grep ':80'`.
+Porte occupate sul Pi: 8080–8097 (8084, 8086, 8091–8094 e 8097 solo su `127.0.0.1`) e 8765 (Meteo); elenco aggiornato in `INFRASTRUTTURA-PI.md`. Chess ha anche un container interno `chess-stockfish` (porta 8000, non pubblicata). Prima di scegliere una porta per una nuova app: `ss -ltn | grep ':80'`.
 
 Parole (da fare il deploy sul Pi, vedi `README.md` della repo) è diversa dalle altre: ha un piccolo server Node e un volume Docker `parole_parole-data` con elenco parole, foto, esercizi e codice (predefinito `7777`). Backup e recupero del codice sono nel suo README.
 
@@ -177,10 +178,16 @@ Repo `selvaggiesterni` (dal 2026-11-27), pagina `https://selvaggiesterni.<tailne
 
 **Dati**: server Node senza dipendenze (struttura presa dalla Wiki di Infernotuffatori), copia e immagini nel volume `selvaggiesterni_dati`. Niente copia della wiki su git: al primo avvio il server la scarica (testi in qualche minuto, immagini in una ventina di minuti).
 
+### Albero di Natale (CAA)
+
+Repo `natale` (dal 2026-12-01), pagina `https://natale.<tailnet>.ts.net`, riquadro **Albero di Natale** nella homepage (solo con la homepage in https: in LAN non c'è). «Decoriamo l'albero di Natale», attività di CAA con i pittogrammi ARASAAC (CC BY-NC-SA: uso non commerciale), rifatta a partire dal video di un'attività simile vista su Instagram. Si compone una frase toccando i simboli (IO/TU, METTERE/TOGLIERE, albero, calza, regali, palline, festoni, elfi, slitta, luci, tre colori, DIVERTENTE) e la stanza disegnata cambia: «Io metto le luci verdi» accende luci verdi sull'albero. La frase è sempre corretta: verbi coniugati con IO/TU (anche nelle etichette della griglia), articoli e colori accordati con la cosa. Voce del dispositivo per ogni simbolo e, con PARLA, per tutta la frase. Dall'iPad si aggiunge alla schermata Home e **funziona anche senza rete** (service worker, come LogoApp).
+
+**Solo tailnet**, come LogoApp: porta solo su `127.0.0.1`. Pagina statica: nginx in un container in sola lettura e **senza root** (porta interna 8080), niente dati sul Pi, niente cookie.
+
 ## Aggiungere una nuova app
 
 1. Nuova repo con Dockerfile, `docker-compose.yml`, `nginx.conf`, `update.sh` (copiarli da `homepage`).
-2. Porta locale libera: oggi 8080–8096 sono occupate, quindi dalla 8097 in su (elenco in `INFRASTRUTTURA-PI.md`; verificare con `ss -ltn | grep ':80'`).
+2. Porta locale libera: oggi 8080–8097 sono occupate, quindi dalla 8098 in su (elenco in `INFRASTRUTTURA-PI.md`; verificare con `ss -ltn | grep ':80'`).
 3. Sul Pi: `git clone https://github.com/Vito-Pepe/<repo>.git` (segue `main`), `docker compose up --build -d`, riga di cron per `update.sh`.
 4. Indirizzo HTTPS senza porta: nella repo `ingressi-https` un file `serve/<nome>.json` e un servizio nel compose (istruzioni nel suo README); al primo avvio serve una auth key Tailscale, poi Disable key expiry sul nuovo dispositivo. **Non** usare `tailscale serve` sul Pi: sostituirebbe le regole esistenti. Un dispositivo da condividere con persone fuori dalla tailnet va su una rete sua, non su quella del Pi (come `infernotuffatori`).
 5. Una riga in `app/apps.js` della homepage con `lanPort` e `tsHost` (il nome del dispositivo).
@@ -246,7 +253,8 @@ Repo `selvaggiesterni` (dal 2026-11-27), pagina `https://selvaggiesterni.<tailne
 - [x] Infernotuffatori: repo resa privata, come LogoApp: deploy key `~/.ssh/infernotuffatori_deploy`, host `github-infernotuffatori`, remote `git@github-infernotuffatori:Vito-Pepe/infernotuffatori.git`.
 - [ ] Morse: installarla sul Pi (`~/morse`, porta 8095, riga di cron), avviare il dispositivo `morse` di `ingressi-https` con una auth key, Disable key expiry, chiave revocata e `TS_AUTHKEY` tolta dal `.env`; `morse` in `app.conf` del guardiano. Provare il suono su iPhone.
 - [ ] Selvaggi Esterni: avviare prima il dispositivo `selvaggiesterni` di `ingressi-https` (crea la rete `ingresso-selvaggiesterni`) con una auth key, Disable key expiry, chiave revocata e `TS_AUTHKEY` tolta dal `.env`; poi installare l'app (`~/selvaggiesterni`, porta 8096, riga di cron); `selvaggiesterni` in `app.conf` del guardiano; condividere il dispositivo (Machines → Share).
-- [ ] Scegliere la prossima app da aggiungere (dalla porta 8097).
+- [ ] Albero di Natale: installarlo sul Pi (`~/natale`, porta 8097 solo su `127.0.0.1`, riga di cron), avviare il dispositivo `natale` di `ingressi-https` con una auth key, Disable key expiry, chiave revocata e `TS_AUTHKEY` tolta dal `.env`. Aggiungerlo alla schermata Home dell'iPad e provarlo senza rete; provare la voce.
+- [ ] Scegliere la prossima app da aggiungere (dalla porta 8098).
 
 ## Per riprendere con Claude
 
