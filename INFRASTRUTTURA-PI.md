@@ -1,6 +1,6 @@
 # Infrastruttura del Raspberry Pi: cosa è già occupato
 
-Ultimo aggiornamento: 2026-12-01.
+Ultimo aggiornamento: 2026-12-02.
 
 > **Per una nuova sessione di Claude (o chiunque aggiunga un progetto al Pi): leggi tutto questo file prima di scegliere porte, nomi o configurazioni.**
 > Sul Pi girano già diverse app. Porte, nomi di container, reti, volumi, nomi Tailscale, percorsi pubblici e cookie elencati qui sotto **sono occupati**: non darli per liberi. In caso di dubbio non indovinare, ma chiedi all'utente di lanciare i comandi della sezione 9 e lavora sul loro output.
@@ -54,12 +54,13 @@ Storia e dettagli del progetto: `STATO-PROGETTO.md` (stessa repo). Link diretto 
 | 8095 | 0.0.0.0 | Morse (nginx) | dal 2026-11-20: tasto del telegrafo e traduttore, pagina statica |
 | 8096 | 0.0.0.0 | Selvaggi Esterni, repo `selvaggiesterni` (Node) | dal 2026-11-27: copia privata della wiki di Outer Wilds. Aperta alla LAN; l'ingresso HTTPS (condivisibile) arriva all'app dalla rete Docker `ingresso-selvaggiesterni` (sezione 5) |
 | 8097 | 127.0.0.1 | Albero di Natale, repo `natale` (nginx) | dal 2026-12-01: CAA «Decoriamo l'albero» con i pittogrammi ARASAAC; solo per l'ingresso HTTPS (dispositivo `natale` di `ingressi-https`), solo tailnet, niente LAN |
+| 8098 | 0.0.0.0 | Appartamento in 3D, repo `appartamento` (nginx) | dal 2026-12-02: la casa della planimetria in 3D (three.js), pagina statica; aperta alla LAN, in https dal dispositivo `appartamento` di `ingressi-https` |
 | 8765 | 0.0.0.0 | Meteo | repo `meteo`, cartella `~/parole/meteo` (aperta anche alla LAN: sezione 10) |
 | 41641/udp | tutte | Tailscale dell'host | i container Tailscale usano `--port=0` (porta UDP casuale) |
 
 Porte **interne** ai container, non pubblicate sull'host: `3000` e `3001` dei servizi Node, `8000` di `chess-stockfish`, `3306` di `onlineemu-db-1` (MariaDB), `6379` di Valkey dentro `onlineemu-romm-1`. Dentro un container nuovo si può usare qualsiasi porta; conta solo quella pubblicata sull'host.
 
-**Prima porta libera consigliata per un'app nuova: 8098**, poi 8099, ... Verificare sempre prima (sezione 9).
+**Prima porta libera consigliata per un'app nuova: 8099**, poi 8100, ... Verificare sempre prima (sezione 9).
 
 **Regola:** pubblica su `0.0.0.0` solo ciò che deve essere raggiungibile dalla LAN; ciò che serve solo a un proxy sul Pi (Tailscale, funnel) va su `127.0.0.1:<porta>`.
 
@@ -85,6 +86,7 @@ Tutte le repo sono su GitHub sotto `Vito-Pepe`, clonate in `~/<nome>` sul Pi (tr
 | Morse (tasto del telegrafo con l'albero delle lettere, traduttore italiano ↔ morse) | `morse` | `~/morse` | `morse` | `:8095` | `https://morse.<tailnet>.ts.net` |
 | Selvaggi Esterni (copia privata della wiki di Outer Wilds, aggiornata ogni giorno, **da condividere** con chi è fuori dalla tailnet; **niente funnel**: le immagini sono schermate del gioco) | `selvaggiesterni` | `~/selvaggiesterni` | `selvaggiesterni` | `:8096` | `https://selvaggiesterni.<tailnet>.ts.net` |
 | Albero di Natale («Decoriamo l'albero», CAA con i pittogrammi ARASAAC, **solo tailnet**; uso non commerciale. Funziona anche senza rete dalla schermata Home) | `natale` | `~/natale` | `natale` | – (solo `127.0.0.1`) | `https://natale.<tailnet>.ts.net` |
+| Appartamento in 3D (la casa della planimetria «layout arredi sol. 02», da girare a piedi o dall'alto; funziona anche senza rete dalla schermata Home) | `appartamento` | `~/appartamento` | `appartamento` | `:8098` | `https://appartamento.<tailnet>.ts.net` |
 | Meteo | `meteo` | `~/parole/meteo` (dentro la clone di Parole, sezione 10) | `meteo` | `:8765` | `https://meteo.<tailnet>.ts.net` |
 | Ingressi HTTPS | `ingressi-https` | `~/ingressi-https` | `ingressi-https` | – | (crea gli indirizzi qui sopra) |
 | Guardiano (tiene accese le app: riavvia i container fermi o bloccati; pagina di stato con log e pulsanti; sezione 7) | `guardiano` | `~/guardiano` | `guardiano` (solo la pagina: lo script gira dal cron) | – (solo `127.0.0.1`) | `https://guardiano.<tailnet>.ts.net` |
@@ -105,6 +107,7 @@ onlineemu-romm-1, onlineemu-db-1
 impostore-impostore-1
 morse-morse-1
 natale-natale-1
+appartamento-appartamento-1
 selvaggiesterni-selvaggiesterni-1
 pizzapp-pizzapp-1
 infernotuffatori-infernotuffatori-1
@@ -112,7 +115,7 @@ logoapp-logoapp-1
 logoapp-collaudo-logoapp-1
 guardiano-web-1
 meteo (nome fisso: container_name nel compose)
-ingressi-https-{sillabe,parole,minigiochi,chess,meteo,retro,impostore,pizzapp,logoapp,logoapp-collaudo,morse,natale,selvaggiesterni,guardiano,infernotuffatori}-1
+ingressi-https-{sillabe,parole,minigiochi,chess,meteo,retro,impostore,pizzapp,logoapp,logoapp-collaudo,morse,natale,appartamento,selvaggiesterni,guardiano,infernotuffatori}-1
 ```
 
 ---
@@ -125,7 +128,7 @@ ingressi-https-{sillabe,parole,minigiochi,chess,meteo,retro,impostore,pizzapp,lo
 |---|---|---|
 | `vito` | il Pi (Tailscale sull'host) | `tailscale serve` **solo** `443 -> http://127.0.0.1:8081` (homepage). Niente funnel |
 | `parole-esercizi` | container `parole-tailscale-public-1` (repo parole) | **funnel su Internet**, vedi sotto |
-| `sillabe`, `parole`, `minigiochi`, `chess`, `meteo`, `retro`, `impostore`, `pizzapp`, `logoapp`, `logoapp-collaudo`, `morse`, `natale`, `guardiano` | container di `ingressi-https` (`network_mode: host`) | solo tailnet, `443 -> 127.0.0.1:<porta dell'app>`. **`guardiano` mai condiviso**: dai suoi pulsanti si fermano e riavviano i container |
+| `sillabe`, `parole`, `minigiochi`, `chess`, `meteo`, `retro`, `impostore`, `pizzapp`, `logoapp`, `logoapp-collaudo`, `morse`, `natale`, `appartamento`, `guardiano` | container di `ingressi-https` (`network_mode: host`) | solo tailnet, `443 -> 127.0.0.1:<porta dell'app>`. **`guardiano` mai condiviso**: dai suoi pulsanti si fermano e riavviano i container |
 | `infernotuffatori` | container di `ingressi-https` con **rete sua** (`ingresso-infernotuffatori`, niente `network_mode: host`) | **condiviso con un amico** (Machines → Share); `443 -> http://infernotuffatori-app:3000`. L'app riconosce chi entra dalle intestazioni `Tailscale-User-*` di `tailscale serve` |
 | `selvaggiesterni` | container di `ingressi-https` con **rete sua** (`ingresso-selvaggiesterni`, niente `network_mode: host`) | **da condividere** (Machines → Share) con chi è fuori dalla tailnet; `443 -> http://selvaggiesterni-app:3000`. L'app non usa l'identità di Tailscale: è una wiki da leggere |
 
@@ -167,7 +170,7 @@ Le app con una parte pubblica stanno su reti con **bridge dal nome fisso**, isol
 | `br-giochi` | `giochi-net` | homepage | `giochi-firewall.sh` | `giochi-firewall.service` |
 | `br-minigiochi` | `giochi-net` | minigiochi | `minigiochi-firewall.sh` | `minigiochi-firewall.service` |
 
-Gli altri progetti (sillabe, chess, onlineemu, impostore, morse, natale, selvaggiesterni, pizzapp, infernotuffatori, meteo, logoapp, logoapp-collaudo) usano la rete predefinita del loro progetto. Morse e l'albero di Natale (`natale`) sono pagine statiche: non escono su Internet e non ricevono niente da Internet. Selvaggi Esterni esce su Internet una volta al giorno (e con il pulsante «Aggiorna adesso», al massimo ogni 10 minuti) per leggere la wiki di Outer Wilds (`outerwilds.fandom.com`) e le sue immagini (`static.wikia.nocookie.net`, una ogni 2 secondi); solo letture, non riceve niente da Internet. **Dal Pi `static.wikia.nocookie.net` passa da Cloudflare, che lo blocca** (403 «Just a moment...», verifica da browser, anche con `curl`; dal 2026-11-27): l'app non lo aggira, si ferma alla prima risposta 403 e riprova solo con una richiesta dopo 1 ora, poi 2, 4, 8, fino a 12 ore. Intanto le immagini che mancano le carica il browser di chi guarda direttamente da Fandom (unica origine esterna nella sua CSP). Il **collaudo di LogoApp** esce su Internet solo verso `api.github.com`, quando si tocca «Porta in produzione» o si apre la sua pagina «Collaudo» (con il token del suo `.env`, sezione 7); non riceve niente da Internet. Impasti (`pizzapp`) esce su Internet solo per leggere le farine dal codice a barre su `world.openfoodfacts.org`; non riceve niente da Internet. Infernotuffatori esce su Internet una volta al giorno per aggiornare il catalogo dalla wiki di Helldivers 2 (`helldivers.wiki.gg`) e le icone degli stratagemmi e i nomi dei pianeti (`raw.githubusercontent.com`), e ogni 30 minuti per il Major Order dall'API del gioco (`api.live.prod.thehelldiversgame.com`, senza account); solo letture, non riceve niente da Internet. Meteo esce su Internet per le previsioni (`api.open-meteo.com`, `geocoding-api.open-meteo.com`), il nome dei luoghi (`nominatim.openstreetmap.org`) e, dal 2026-10-30, le mappe della scheda Mappa (`tile.openstreetmap.org`, scaricate dal server con cache in memoria); solo letture, non riceve niente da Internet.
+Gli altri progetti (sillabe, chess, onlineemu, impostore, morse, natale, appartamento, selvaggiesterni, pizzapp, infernotuffatori, meteo, logoapp, logoapp-collaudo) usano la rete predefinita del loro progetto. Morse, l'albero di Natale (`natale`) e l'appartamento in 3D (`appartamento`) sono pagine statiche: non escono su Internet e non ricevono niente da Internet (l'appartamento scarica three.js ed esbuild da `registry.npmjs.org` solo quando si costruisce l'immagine, nel primo stadio del `Dockerfile`). Selvaggi Esterni esce su Internet una volta al giorno (e con il pulsante «Aggiorna adesso», al massimo ogni 10 minuti) per leggere la wiki di Outer Wilds (`outerwilds.fandom.com`) e le sue immagini (`static.wikia.nocookie.net`, una ogni 2 secondi); solo letture, non riceve niente da Internet. **Dal Pi `static.wikia.nocookie.net` passa da Cloudflare, che lo blocca** (403 «Just a moment...», verifica da browser, anche con `curl`; dal 2026-11-27): l'app non lo aggira, si ferma alla prima risposta 403 e riprova solo con una richiesta dopo 1 ora, poi 2, 4, 8, fino a 12 ore. Intanto le immagini che mancano le carica il browser di chi guarda direttamente da Fandom (unica origine esterna nella sua CSP). Il **collaudo di LogoApp** esce su Internet solo verso `api.github.com`, quando si tocca «Porta in produzione» o si apre la sua pagina «Collaudo» (con il token del suo `.env`, sezione 7); non riceve niente da Internet. Impasti (`pizzapp`) esce su Internet solo per leggere le farine dal codice a barre su `world.openfoodfacts.org`; non riceve niente da Internet. Infernotuffatori esce su Internet una volta al giorno per aggiornare il catalogo dalla wiki di Helldivers 2 (`helldivers.wiki.gg`) e le icone degli stratagemmi e i nomi dei pianeti (`raw.githubusercontent.com`), e ogni 30 minuti per il Major Order dall'API del gioco (`api.live.prod.thehelldiversgame.com`, senza account); solo letture, non riceve niente da Internet. Meteo esce su Internet per le previsioni (`api.open-meteo.com`, `geocoding-api.open-meteo.com`), il nome dei luoghi (`nominatim.openstreetmap.org`) e, dal 2026-10-30, le mappe della scheda Mappa (`tile.openstreetmap.org`, scaricate dal server con cache in memoria); solo letture, non riceve niente da Internet.
 
 | Rete | Chi la crea | Chi la usa | A cosa serve |
 |---|---|---|---|
@@ -194,7 +197,7 @@ Per un'app nuova con una parte pubblica: copiare lo schema di `minigiochi/firewa
 | `pizzapp_dati` | ricette di Impasti e ImpastiPLUS, farine, lievito madre e impostazioni (`impasti.json`), con una copia al giorno in `backup/` (ultime 14); foto delle ricette di ImpastiPLUS in `foto/` (non sono in `impasti.json`: per salvarle serve il backup con tar del volume) |
 | `infernotuffatori_dati` | build di Infernotuffatori (`build.json`, con una copia al giorno in `backup/`, ultime 14), catalogo aggiornato dalla wiki con le icone (`catalogo/`) e ordini di gioco con il loro storico (`ordini/`) |
 | `selvaggiesterni_dati` | copia della wiki di Outer Wilds (`copia/wiki.json`), immagini scaricate (`copia/immagini/`, circa 65 MB), novità e stato degli aggiornamenti. Si può perdere: il server riscarica tutto da solo (i testi in qualche minuto, le immagini in una ventina di minuti) |
-| `ingressi-https_<app>-state` (15) | identità dei dispositivi Tailscale per app |
+| `ingressi-https_<app>-state` (16) | identità dei dispositivi Tailscale per app |
 | `logoapp_dati` | parole caricate nella Libreria di LogoApp, con le immagini dentro `logoapp.json`, e correzioni alle parole incluse; una copia al giorno in `backup/` (ultime 14); dal 2026-11-07 il codice delle ultime 50 stampe in `stampe/` (pagine HTML, si possono perdere); dal 2026-11-10 le registrazioni con la voce dell'utente (parole e sillabe) in `audio/` (un file WAV per registrazione, `logoapp.json` ne tiene l'elenco), e nella copia del giorno anche `backup/audio-<giorno>/` (hard link agli stessi file: non occupano spazio doppio; ultime 14). Quello che succede nell'app (parole, partite con le parole in gioco, stampe) va nei log del container: `docker logs logoapp-logoapp-1` o la pagina del guardiano. Dal 2026-11-10 è montato **in sola lettura** anche nel collaudo (`/produzione` di `logoapp-collaudo-logoapp-1`), per «Ricopia i dati di produzione»: il collaudo non lo può cambiare |
 | `logoapp-collaudo_dati` | dati della LogoApp di **collaudo**, stesso formato di `logoapp_dati` (copia del giorno, stampe, registrazioni): prove, si possono perdere; si rifanno con «Ricopia i dati di produzione» |
 | volumi di Chess | non gestiti qui (Meteo non ne ha: tiene solo una cache in memoria) |
@@ -235,6 +238,7 @@ Mai `docker compose down -v` né `docker volume prune` su questo Pi. Gli `update
   */5 * * * * cd /home/pepe/impostore && ./update.sh >> /home/pepe/impostore/update.log 2>&1
   */5 * * * * cd /home/pepe/morse && ./update.sh >> /home/pepe/morse/update.log 2>&1
   */5 * * * * cd /home/pepe/natale && ./update.sh >> /home/pepe/natale/update.log 2>&1
+  */5 * * * * cd /home/pepe/appartamento && ./update.sh >> /home/pepe/appartamento/update.log 2>&1
   */5 * * * * cd /home/pepe/selvaggiesterni && ./update.sh >> /home/pepe/selvaggiesterni/update.log 2>&1
   */5 * * * * cd /home/pepe/pizzapp && ./update.sh >> /home/pepe/pizzapp/update.log 2>&1
   */5 * * * * cd /home/pepe/infernotuffatori && ./update.sh >> /home/pepe/infernotuffatori/update.log 2>&1
@@ -254,7 +258,7 @@ Mai `docker compose down -v` né `docker volume prune` su questo Pi. Gli `update
   - **Pagina di stato** (dal 2026-11-07): `https://guardiano.<tailnet>.ts.net`, riquadro «Guardiano» della homepage in https. Container `guardiano-web-1` (Node, `127.0.0.1:8093`), **senza accesso a Docker**. Ogni minuto `guardiano.sh pagina` (cron) scrive una fotografia di stato e ultime 200 righe di log di ogni container in `/dev/shm/guardiano` (in memoria, non sulla SD; il container la legge in sola lettura). Poi resta in ascolto dei pulsanti **Riavvia / Ferma / Avvia**: la pagina lascia una richiesta in `/dev/shm/guardiano-richieste` (l'unica cartella in cui il container scrive, `chmod 777`); il guardiano la ricontrolla (app e container di `app.conf`, azione ammessa, al massimo 30 all'ora), la esegue e la scrive nel registro. **Ferma** mette anche l'app in pausa (riga `pagina<TAB><container>` in `~/guardiano/pausa/<app>`), così il giro non la riaccende; **Avvia** la toglie. La pagina non può fermare `guardiano-web-1` né `ingressi-https-guardiano-1`. Le due cartelle in `/dev/shm` spariscono a ogni riavvio del Pi: le ricrea `guardiano.sh pagina` entro un minuto, e il container (montate con `create_host_path: false`, così Docker non le crea di root) riparte al giro successivo del guardiano. Spariscono anche **quando `pepe` esce dall'ultima sessione SSH** (systemd-logind, sezione 1): `guardiano.sh pagina` le ricrea e, se il container è rimasto legato a quelle cancellate (inode diversi), lo riavvia entro un minuto o due; nel registro «la pagina vedeva cartelle vecchie di /dev/shm».
   - Si accorge di un'app **bloccata** (accesa ma che non risponde) solo se il container ha un `healthcheck` (nel compose o nel `Dockerfile`). Dal 2026-11-07 ce l'hanno **tutti i container delle app**; lo stato si legge in `docker ps` (`healthy`, `unhealthy`, `health: starting`). Ogni controllo è una richiesta leggera fatta dentro il container verso la sua porta interna: niente login, niente scritture, niente Internet. Dopo 3 errori di fila il container diventa `unhealthy`:
     - nginx (`sillabe-sillabe-1`, `homepage-homepage-1`, `chess-web-1`, `minigiochi-minigiochi-1`, `impostore-impostore-1`, `morse-morse-1`): `wget` di `http://127.0.0.1/`, ogni 60 s (compose);
-    - `natale-natale-1` (nginx **senza root**, porta interna 8080, container in sola lettura): `wget` di `http://127.0.0.1:8080/`, ogni 60 s (compose);
+    - `natale-natale-1` e `appartamento-appartamento-1` (nginx **senza root**, porta interna 8080, container in sola lettura): `wget` di `http://127.0.0.1:8080/`, ogni 60 s (compose);
     - `homepage-giochi-1` e `minigiochi-giochi-1`: `wget` di `http://127.0.0.1:3000/giochi/api/session` e `…:3000/api/session`, ogni 60 s (compose);
     - `chess-stockfish-1`: `GET http://127.0.0.1:8000/api/health` con Python (l'immagine `python:slim` non ha `wget`), ogni 60 s (compose);
     - `onlineemu-romm-1`: `wget` di `http://127.0.0.1:8080/api/heartbeat`, ogni 60 s, timeout 10 s; nei primi 5 minuti dopo l'avvio gli errori non contano, perché dopo un aggiornamento RomM migra il database (compose). `onlineemu-db-1`: `healthcheck.sh` di MariaDB, ogni 10 s (compose);
@@ -270,7 +274,7 @@ Mai `docker compose down -v` né `docker volume prune` su questo Pi. Gli `update
 ## 8. Checklist per un progetto nuovo
 
 1. **Nome**: repo, cartella sul Pi e progetto compose con un nome nuovo (non in sezione 3).
-2. **Porta**: la prima libera indicata in sezione 2 (oggi 8098), dopo averla verificata con `ss -ltn` (sezione 9). Pubblicare `"<porta>:<porta interna>"`, oppure `"127.0.0.1:<porta>:..."` se serve solo a un proxy.
+2. **Porta**: la prima libera indicata in sezione 2 (oggi 8099), dopo averla verificata con `ss -ltn` (sezione 9). Pubblicare `"<porta>:<porta interna>"`, oppure `"127.0.0.1:<porta>:..."` se serve solo a un proxy.
 3. **Immagini**: multi-arch o arm64 (es. `nginx:alpine`, `node:22-alpine`).
 4. **Sicurezza** (come le altre app): `read_only: true` dove possibile, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `pids_limit`, `restart: unless-stopped`, e un `healthcheck` (come le altre app: richiesta leggera alla porta interna, senza login né scritture, elenco in sezione 7), così il guardiano la riavvia se si blocca. Se ha una parte pubblica: bridge con nome fisso e firewall come in sezione 5.
 5. **Cookie**: i cookie del browser **non distinguono le porte**, quindi le app su `vito:<porta>` condividono i cookie. Nomi già usati: `s` (Parole, Path `/`), `giochi` (homepage, Path `/giochi/`), `minigiochi` (Minigiochi, Path `/api/`), `romm_session` e `romm_csrftoken` (onlineEmu, Path `/`). Usare un nome nuovo e specifico (es. `nomeapp_sess`).
@@ -322,7 +326,7 @@ Note:
 
 Due livelli, perché nessuna sessione parta senza saperlo:
 
-1. **`CLAUDE.md` in ogni repo del Pi** (sillabe, homepage, parole, minigiochi, ingressi-https, onlineEmu, impostore, pizzapp, infernotuffatori, meteo, logoapp, guardiano, morse, selvaggiesterni, natale): Claude Code lo legge in automatico. Dice di rispondere in italiano, di leggere questo file prima di toccare l'infrastruttura, di aggiornarlo con una PR e come lavorare con l'utente. Una repo nuova deve averne uno uguale.
+1. **`CLAUDE.md` in ogni repo del Pi** (sillabe, homepage, parole, minigiochi, ingressi-https, onlineEmu, impostore, pizzapp, infernotuffatori, meteo, logoapp, guardiano, morse, selvaggiesterni, natale, appartamento): Claude Code lo legge in automatico. Dice di rispondere in italiano, di leggere questo file prima di toccare l'infrastruttura, di aggiornarlo con una PR e come lavorare con l'utente. Una repo nuova deve averne uno uguale.
 2. **Script di setup dell'ambiente cloud** (Claude Code sul web): per le sessioni su repo che non hanno ancora un `CLAUDE.md`. Le istruzioni stanno in **`claude-utente.md`** (questa repo); lo script le scarica a ogni nuova sessione e le mette tra le impostazioni personali di Claude Code (`~/.claude/CLAUDE.md`), così una modifica a `claude-utente.md` vale da sola per le sessioni successive. Nelle impostazioni dell'ambiente (menu dell'ambiente nella barra del titolo della sessione → Edit → **Setup script**) va questa riga; se si usano più ambienti, va messa in ognuno:
 
 ```bash
