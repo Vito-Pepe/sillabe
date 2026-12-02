@@ -1,6 +1,6 @@
 # Stato del progetto: app su Raspberry Pi 5 con Docker e Tailscale
 
-Ultimo aggiornamento: 2026-12-01. Serve per riprendere il lavoro in una nuova sessione.
+Ultimo aggiornamento: 2026-12-02. Serve per riprendere il lavoro in una nuova sessione.
 
 ## Obiettivo
 
@@ -26,6 +26,7 @@ Far girare le mie app GitHub in container Docker su un Raspberry Pi 5, raggiungi
 | Morse (tasto del telegrafo e traduttore) | `Vito-Pepe/morse` | `http://192.168.1.22:8095` | `https://morse.<tailnet>.ts.net` | 8095 |
 | Selvaggi Esterni (wiki di Outer Wilds) | `Vito-Pepe/selvaggiesterni` | `http://192.168.1.22:8096` | `https://selvaggiesterni.<tailnet>.ts.net` | 8096 |
 | Albero di Natale (CAA, «Decoriamo l'albero») | `Vito-Pepe/natale` | – | `https://natale.<tailnet>.ts.net` (solo tailnet) | 127.0.0.1:8097 |
+| Appartamento in 3D | `Vito-Pepe/appartamento` | `http://192.168.1.22:8098` | `https://appartamento.<tailnet>.ts.net` | 8098 |
 | Meteo | `Vito-Pepe/meteo` (cartella `~/parole/meteo`) | `http://192.168.1.22:8765` | `https://meteo.<tailnet>.ts.net` | 8765 |
 
 **Indirizzi HTTPS senza porta**: ogni app (tranne la homepage) ha un suo dispositivo Tailscale, avviato dalla repo `Vito-Pepe/ingressi-https` (un container `tailscale/tailscale` per app, solo tailnet, niente funnel; regole in `serve/<app>.json`). Gli indirizzi `http://vito:<porta>` e `http://192.168.1.22:<porta>` restano come riserva. La homepage aperta in https porta ai nuovi indirizzi; aperta in http usa le porte.
@@ -184,10 +185,18 @@ Repo `natale` (dal 2026-12-01), pagina `https://natale.<tailnet>.ts.net`, riquad
 
 **Solo tailnet**, come LogoApp: porta solo su `127.0.0.1`. Pagina statica: nginx in un container in sola lettura e **senza root** (porta interna 8080), niente dati sul Pi, niente cookie.
 
+### Appartamento in 3D
+
+Repo `appartamento` (dal 2026-12-02), pagina `http://192.168.1.22:8098` o `https://appartamento.<tailnet>.ts.net`, riquadro **Appartamento** nella homepage. La casa della planimetria «layout arredi sol. 02» in 3D (three.js), con tutti gli arredi: ci si cammina dentro in prima persona (frecce sullo schermo e un dito per guardarsi intorno su telefono e tablet; frecce/WASD e mouse sul PC; tocco sul pavimento per andarci), oppure la si guarda dall'alto come una casa delle bambole, con i muri tagliati a 1,20 m. Minimappa e mappa grande per saltare in una stanza; si va anche sui balconi e sul pianerottolo. Funziona senza rete dalla schermata Home (service worker).
+
+Muri, porte, finestre e stanze sono ricavati dal PDF della planimetria (vettoriale, scala 1:50) con uno script Python della repo; il PDF non è nella repo (cartiglio con indirizzo e contatti del progettista). Supposti perché la pianta non li dice: soffitti a 2,70 m, porte a 2,10 m, davanzali, altezze e colori dei mobili.
+
+Pagina statica: `Dockerfile` a due stadi (esbuild con `node:22-alpine`, poi nginx in sola lettura e **senza root**, porta interna 8080), niente dati sul Pi, niente cookie.
+
 ## Aggiungere una nuova app
 
 1. Nuova repo con Dockerfile, `docker-compose.yml`, `nginx.conf`, `update.sh` (copiarli da `homepage`).
-2. Porta locale libera: oggi 8080–8097 sono occupate, quindi dalla 8098 in su (elenco in `INFRASTRUTTURA-PI.md`; verificare con `ss -ltn | grep ':80'`).
+2. Porta locale libera: oggi 8080–8098 sono occupate, quindi dalla 8099 in su (elenco in `INFRASTRUTTURA-PI.md`; verificare con `ss -ltn | grep ':80'`).
 3. Sul Pi: `git clone https://github.com/Vito-Pepe/<repo>.git` (segue `main`), `docker compose up --build -d`, riga di cron per `update.sh`.
 4. Indirizzo HTTPS senza porta: nella repo `ingressi-https` un file `serve/<nome>.json` e un servizio nel compose (istruzioni nel suo README); al primo avvio serve una auth key Tailscale, poi Disable key expiry sul nuovo dispositivo. **Non** usare `tailscale serve` sul Pi: sostituirebbe le regole esistenti. Un dispositivo da condividere con persone fuori dalla tailnet va su una rete sua, non su quella del Pi (come `infernotuffatori`).
 5. Una riga in `app/apps.js` della homepage con `lanPort` e `tsHost` (il nome del dispositivo).
@@ -254,7 +263,8 @@ Repo `natale` (dal 2026-12-01), pagina `https://natale.<tailnet>.ts.net`, riquad
 - [ ] Morse: installarla sul Pi (`~/morse`, porta 8095, riga di cron), avviare il dispositivo `morse` di `ingressi-https` con una auth key, Disable key expiry, chiave revocata e `TS_AUTHKEY` tolta dal `.env`; `morse` in `app.conf` del guardiano. Provare il suono su iPhone.
 - [ ] Selvaggi Esterni: avviare prima il dispositivo `selvaggiesterni` di `ingressi-https` (crea la rete `ingresso-selvaggiesterni`) con una auth key, Disable key expiry, chiave revocata e `TS_AUTHKEY` tolta dal `.env`; poi installare l'app (`~/selvaggiesterni`, porta 8096, riga di cron); `selvaggiesterni` in `app.conf` del guardiano; condividere il dispositivo (Machines → Share).
 - [ ] Albero di Natale: installarlo sul Pi (`~/natale`, porta 8097 solo su `127.0.0.1`, riga di cron), avviare il dispositivo `natale` di `ingressi-https` con una auth key, Disable key expiry, chiave revocata e `TS_AUTHKEY` tolta dal `.env`. Aggiungerlo alla schermata Home dell'iPad e provarlo senza rete; provare la voce.
-- [ ] Scegliere la prossima app da aggiungere (dalla porta 8098).
+- [ ] Appartamento in 3D: installarlo sul Pi (`~/appartamento`, porta 8098, riga di cron), avviare il dispositivo `appartamento` di `ingressi-https` con una auth key, Disable key expiry, chiave revocata e `TS_AUTHKEY` tolta dal `.env`; `appartamento` in `app.conf` del guardiano. Provarlo da iPhone, iPad e PC e aggiungerlo alla schermata Home.
+- [ ] Scegliere la prossima app da aggiungere (dalla porta 8099).
 
 ## Per riprendere con Claude
 
