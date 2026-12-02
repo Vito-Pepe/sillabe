@@ -68,7 +68,7 @@ Porte **interne** ai container, non pubblicate sull'host: `3000` e `3001` dei se
 
 ## 3. App, repo, cartelle e indirizzi
 
-Tutte le repo sono su GitHub sotto `Vito-Pepe`, clonate in `~/<nome>` sul Pi (tranne Meteo, in `~/parole/meteo`), che segue `main`. Sono **pubbliche**, tranne **`logoapp` e `infernotuffatori`, private dal 2026-11-02**: il Pi le scarica con una deploy key (sezione 7).
+Tutte le repo sono su GitHub sotto `Vito-Pepe`, clonate in `~/<nome>` sul Pi (tranne Meteo, in `~/parole/meteo`), che segue `main`. Sono **pubbliche**, tranne **`logoapp` e `infernotuffatori`, private dal 2026-11-02**, e **`appartamento`, privata dalla nascita (2026-12-02: c'è la pianta di casa)**: il Pi le scarica con una deploy key (sezione 7).
 
 | App | Repo | Cartella sul Pi | Progetto compose | LAN | Tailnet (HTTPS, senza porta) |
 |---|---|---|---|---|---|
@@ -86,7 +86,7 @@ Tutte le repo sono su GitHub sotto `Vito-Pepe`, clonate in `~/<nome>` sul Pi (tr
 | Morse (tasto del telegrafo con l'albero delle lettere, traduttore italiano ↔ morse) | `morse` | `~/morse` | `morse` | `:8095` | `https://morse.<tailnet>.ts.net` |
 | Selvaggi Esterni (copia privata della wiki di Outer Wilds, aggiornata ogni giorno, **da condividere** con chi è fuori dalla tailnet; **niente funnel**: le immagini sono schermate del gioco) | `selvaggiesterni` | `~/selvaggiesterni` | `selvaggiesterni` | `:8096` | `https://selvaggiesterni.<tailnet>.ts.net` |
 | Albero di Natale («Decoriamo l'albero», CAA con i pittogrammi ARASAAC, **solo tailnet**; uso non commerciale. Funziona anche senza rete dalla schermata Home) | `natale` | `~/natale` | `natale` | – (solo `127.0.0.1`) | `https://natale.<tailnet>.ts.net` |
-| Appartamento in 3D (la casa della planimetria «layout arredi sol. 02», da girare a piedi o dall'alto; funziona anche senza rete dalla schermata Home) | `appartamento` | `~/appartamento` | `appartamento` | `:8098` | `https://appartamento.<tailnet>.ts.net` |
+| Appartamento in 3D (la casa della planimetria «layout arredi sol. 02», da girare a piedi o dall'alto; funziona anche senza rete dalla schermata Home; repo **privata**) | `appartamento` | `~/appartamento` | `appartamento` | `:8098` | `https://appartamento.<tailnet>.ts.net` |
 | Meteo | `meteo` | `~/parole/meteo` (dentro la clone di Parole, sezione 10) | `meteo` | `:8765` | `https://meteo.<tailnet>.ts.net` |
 | Ingressi HTTPS | `ingressi-https` | `~/ingressi-https` | `ingressi-https` | – | (crea gli indirizzi qui sopra) |
 | Guardiano (tiene accese le app: riavvia i container fermi o bloccati; pagina di stato con log e pulsanti; sezione 7) | `guardiano` | `~/guardiano` | `guardiano` (solo la pagina: lo script gira dal cron) | – (solo `127.0.0.1`) | `https://guardiano.<tailnet>.ts.net` |
@@ -210,7 +210,7 @@ Mai `docker compose down -v` né `docker volume prune` su questo Pi. Gli `update
 
 - Il Pi segue **`main`** in tutte le repo. **Eccezione, LogoApp** (dal 2026-11-10): la produzione `~/logoapp` segue `main`, il **collaudo** `~/logoapp-collaudo` segue `collaudo` (branch predefinito della repo). Le PR di LogoApp vanno verso `collaudo` (le unisce Claude, scelta dell'utente); `main` si muove solo con «Porta in produzione» nella pagina «Collaudo», che lo sposta in avanti al commit provato con un **token fine-grained** di GitHub (solo repo `logoapp`, «Contents: Read and write») in `~/logoapp-collaudo/.env`. La produzione non ha token. Il collaudo è una seconda clone della stessa repo con la stessa deploy key (host `github-logoapp`), e il suo `.env` dice anche `COMPOSE_FILE=docker-compose.yml:docker-compose.collaudo.yml` e `PORTA=8094`. Si lavora su un branch, si apre una PR verso `main`, l'utente la unisce su GitHub con **"Create a merge commit"** e **non cancella il branch**. Quando chiedi di unire una PR, dai il **link diretto** e verifica prima che sia ancora aperta.
 - Ogni repo ha un `update.sh`: `git fetch`, e solo se ci sono commit nuovi `git pull --ff-only` + `docker compose up -d --build` (+ `docker image prune -f`). Gira da cron ogni 5 minuti, **senza `sudo`** (con sudo `.git` diventa di root e i pull si rompono).
-- **Repo privata** (oggi `logoapp` e `infernotuffatori`): senza credenziali `git fetch` fallisce e il cron smette di aggiornare senza avvisare. Il Pi la scarica con una **deploy key** di sola lettura, una per repo (GitHub non accetta la stessa chiave su due repo):
+- **Repo privata** (oggi `logoapp`, `infernotuffatori` e `appartamento`): senza credenziali `git fetch` fallisce e il cron smette di aggiornare senza avvisare. Il Pi la scarica con una **deploy key** di sola lettura, una per repo (GitHub non accetta la stessa chiave su due repo):
   - chiave `~/.ssh/<nome>_deploy` (ed25519, senza passphrase), aggiunta in repo → Settings → Deploy keys **senza** «Allow write access»;
   - in `~/.ssh/config` un nome host proprio della repo, così le altre restano su https senza chiave:
 
@@ -223,7 +223,7 @@ Mai `docker compose down -v` né `docker volume prune` su questo Pi. Gli `update
     ```
   - remote della clone: `git@github-<nome>:Vito-Pepe/<nome>.git` (`git -C ~/<nome> remote -v` per controllare);
   - la prima connessione va fatta a mano (`ssh -T github-<nome>`) per accettare l'impronta di GitHub, che il cron non può confermare: ed25519 `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`, ora in `~/.ssh/known_hosts`. Risposta attesa: `Hi Vito-Pepe/<nome>! You've successfully authenticated…`;
-  - in uso: `logoapp` (`~/.ssh/logoapp_deploy`, host `github-logoapp`) e `infernotuffatori` (`~/.ssh/infernotuffatori_deploy`, host `github-infernotuffatori`), tutte e due con deploy key «Raspberry Pi».
+  - in uso: `logoapp` (`~/.ssh/logoapp_deploy`, host `github-logoapp`), `infernotuffatori` (`~/.ssh/infernotuffatori_deploy`, host `github-infernotuffatori`) e `appartamento` (`~/.ssh/appartamento_deploy`, host `github-appartamento`), tutte con deploy key «Raspberry Pi».
 - Crontab dell'utente `pepe` (le due righe di `ingressi-https` vanno aggiunte a mano dopo l'installazione: controllare con `crontab -l`):
 
   ```
