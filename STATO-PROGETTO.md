@@ -151,7 +151,7 @@ Repo `infernotuffatori` (**privata** dal 2026-11-02, il Pi la scarica con una de
 - Tutte le armature con protezione e danno subito per parte del corpo; elmi e mantelli.
 - Una guida in italiano alle meccaniche (perforazione e corazza, danno durevole, esplosioni, effetti, stordimento, armatura, difficoltà), con tabelle fatte dai dati.
 - I testi delle pagine restano in inglese come sulla wiki e si aggiornano con il catalogo; le armature arrivano dalle tabelle Cargo della wiki.
-- **Codici a raffica** (dal 2026-12-16): un gioco nostro per allenarsi con i codici degli stratagemmi della Wiki, prima che finisca il tempo, con tastiera o tasti sullo schermo. Classifica dei 10 migliori per tutti, con solo punteggio, stratagemmi e tempo (niente nomi), in `classifica.json` nel volume.
+- **Codici a raffica** (dal 2026-12-16): un gioco nostro per allenarsi con i codici degli stratagemmi della Wiki, prima che finisca il tempo, con tastiera o tasti sullo schermo. Classifica dei 10 migliori per tutti, con il nome di chi ha giocato (quello che dà Tailscale), punteggio, stratagemmi e tempo, in `classifica.json` nel volume (dal 2026-12-16 sera; le partite di prima sono senza nome).
 
 **Ordini** (voce del menu): il Major Order in corso, aggiornato ogni 30 minuti. Il Personal Order no, per scelta (il gioco lo dà solo con l'account di un giocatore).
 - Obiettivi in italiano con percentuale, numeri e quanto manca; pianeti coinvolti (chi li tiene, liberazione, difesa, Helldiver presenti); ricompensa e scadenza.
